@@ -1,7 +1,9 @@
 # Libraries
 
 from ingestion import get_jd_from_url, get_pdf_text_pypdf, get_pdf_text_pdfplumber
+from recruiter_helper import questions_v2
 from rag_implementation import get_rag_chain
+from helper import extract_match_score
 from dotenv import load_dotenv
 import streamlit as st
 import os
@@ -32,11 +34,11 @@ st.markdown("**Provide a job description URL and a candidate resume to get a com
 with st.sidebar:
     st.header("Input Data")
     # Input 1: Web Page Link (Job Description)
-    jd_url = st.text_input(placeholder="https://linkedin.com/jobs/...",
-                           max_chars=600,
+    jd_url = st.text_input(placeholder="https://linkedin.com/jobs/view/..",
+                           max_chars=5000,
                            label="Job Description URL ")
     # Input 2: Raw text (Job Description)
-    jd_text = st.text_input("Job Description Raw Text")
+    jd_text = st.text_input("Job Description Raw Text", max_chars=5000)
     # Input 3: Upload the PDF
     uploaded_resume = st.file_uploader("Upload Candidate Resume (PDF)", type=["pdf"])
     # Button to trigger analysis
@@ -84,8 +86,15 @@ if submit:
 
     # --- Processing ---
     # A. Get Job Description Text
-    # Prioritize URL if provided, otherwise use text
-    job_description = get_jd_from_url(jd_url) if jd_url else jd_text
+    # Prioritize URL if provided, otherwise use text and check if the URL is not None, HTTP Errors
+    if jd_url:
+        job_description = get_jd_from_url(jd_url)
+        if job_description is None:
+            st.error("❌ Something went wrong accessing the URL provided, try again or try the raw text instead..")
+            st.stop()
+    else:
+        job_description = jd_text
+
 
     # B. Get Resume Text
     with st.spinner("Extracting information from the resume .."):
@@ -107,19 +116,7 @@ if submit:
         qa_chain = get_rag_chain(resume_text, uploaded_resume.name)
 
         # 2. Define your questions
-        questions = {
-            "q1": "Does the candidate meet the required skills?",
-            "q2": "Is the candidate a good fit for the job position?",
-            "q3": "Evaluate and analyse the candidate resume and job description, and Show match details  between (0-100%)",
-            "q4": "Analyze Candidate Strengths for the job position",
-            "q5": "Analyze Candidate Opportunities to improve based on the job description",
-            "q6": "Analyze Candidate Weaknesses based on the job description",
-            "q7": "Create a cover letter tailored to this job, use the resume to fill out information like the name and "
-                  "contact information",
-            "q8": "Suggest ways to stand out for this specific role",
-            "q9": "Implementing the STAR Framework, Pretend you are the candidate and put together a speech based on the resume and the job"
-                  "description and requirements"
-        }
+        questions = questions_v2
 
         # 3. Run the Analysis
         st.markdown("---")
@@ -134,6 +131,22 @@ if submit:
         with tabs[0]:  # Q1, Q2, Q3
             st.markdown("### 🎯 Fit Assessment")
             logger.info("Entering Fit Assessment")
+            logger.info("**Match Details:** LLM Processing Q3")
+            q3_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q3']}"})
+            with st.expander("**Match Details:** "):
+                # Parse the number
+                score = extract_match_score(q3_ans['result'])
+                # Display the Progress Bar
+                st.metric(label="Match Score", value=f"{score}%")
+                st.progress(score / 100)
+                if score < 50:
+                    st.error("Low Match - Missing critical skills.")
+                elif score < 80:
+                    st.warning("Good Match - Some gaps identified.")
+                else:
+                    st.success("High Match - Strong candidate!")
+                # -------------------------------
+                st.divider()
             logger.info("**Skills Check:** LLM Processing Q1")
             q1_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q1']}"})
             with st.expander("**Skills Check:**"):
@@ -144,10 +157,7 @@ if submit:
             with st.expander("**Fit Check:**" ):
                 st.write(f"{q2_ans['result']}")
 
-            logger.info("**Match Details:** LLM Processing Q3")
-            q3_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q3']}"})
-            with st.expander("**Match Details:** "):
-                st.write(f"{q3_ans['result']}")
+
 
         with tabs[1]:  # Q4, Q5 , Q6
             st.markdown("### 📈 SWOT Analysis")
@@ -175,9 +185,10 @@ if submit:
             with st.expander("**How to Stand Out:**"):
                 st.write(f"{q8_ans['result']}")
         with tabs[3]: # Q9
-            st.markdown("### 💬 STAR Framework speech ")
+            st.subheader("🎤 Interview Elevator Pitch")
+            logger.info(f"[*] Entering STAR Framework")
             q9_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q9']}"})
-            st.write(f"**STAR Framework**\n{q9_ans['result']}")
+            st.info(f"{q9_ans['result']}")
 
         st.success("✅ Data successfully Processed!")
 
