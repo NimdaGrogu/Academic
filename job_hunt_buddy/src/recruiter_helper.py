@@ -26,7 +26,7 @@ questions_v2 = {
 
     # q2: Changed to force a decision + reasoning.
     "q2": """
-    Act as a Senior Technical Recruiter. Based on the analysis, provide a candid summary of the candidate's fit.
+    Act as a Senior Technical Recruiter. Based on the analysis, provide a summary of the candidate's fit.
     Start with a bold "Fit Decision: [High/Medium/Low]".
     Follow with a 3-sentence justification highlighting the key reason for this decision.
     """,
@@ -64,7 +64,8 @@ questions_v2 = {
     Draft a cover letter for this specific job application.
     - Structure: Standard business letter format.
     - Tone: Confident, Professional, and Enthusiastic.
-    - Content: Use the candidate's real name and contact info from the header. Highlight the 2 most relevant projects from the resume that solve problems mentioned in the JD.
+    - Content: Use the candidate's real name and contact info from the header. Highlight the 2 most relevant projects from 
+      the resume that solve problems mentioned in the JD.
     """,
 
     # q8: Differentiators.
@@ -75,7 +76,9 @@ questions_v2 = {
 
     # q9: "Elevator Pitch" is a better term than "Speech".
     "q9": """
-    Using the STAR Method (Situation, Task, Action, Result), draft a 2-minute "Elevator Pitch" for the candidate to use at the start of an interview.
-    - The pitch should answer "Tell me about yourself" by weaving the resume experience into a narrative that proves they are the perfect fit for THIS job description.
+    Using the STAR Method (Situation, Task, Action, Result), draft a 2-minute "Elevator Pitch" for the candidate to use at 
+    the start of an interview.
+    - The pitch should answer "Tell me about yourself" by weaving the resume experience into a narrative that proves the
+      candidate is the perfect fit for THIS job description.
     """
 }
