@@ -118,6 +118,11 @@ if submit:
         # 2. Define your questions
         questions = questions_v2
 
+        # Initialize an empty string to accumulate the report
+        full_report = f"# Candidate Analysis Report\n"
+        full_report += f"**Job Description:** {jd_url}\n\n"
+        full_report += "---\n\n"
+
         # 3. Run the Analysis
         st.markdown("---")
         st.subheader("📊 Analysis Results")
@@ -131,7 +136,7 @@ if submit:
         with tabs[0]:  # Q1, Q2, Q3
             st.markdown("### 🎯 Fit Assessment")
             logger.info("Entering Fit Assessment")
-            logger.info("**Match Details:** LLM Processing Q3")
+            logger.info("[*] Match Details: LLM Processing Q3")
             q3_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q3']}"})
             with st.expander("**Match Details:** "):
                 # Parse the number
@@ -146,18 +151,21 @@ if submit:
                 else:
                     st.success("High Match - Strong candidate!")
                 # -------------------------------
-                st.divider()
-            logger.info("**Skills Check:** LLM Processing Q1")
+                # Add to Report
+                full_report += f"## Match Score: {score}%\n\n"
+
+            logger.info("[*] Processing Skills Check LLM Processing Q1")
             q1_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q1']}"})
             with st.expander("**Skills Check:**"):
                 st.write(f"{q1_ans['result']}")
+                # Add to Report
+                full_report += f"### Skills Check\n{q1_ans['result']}\n\n"
 
-            logger.info("Fit Check:** LLM Processing Q2")
+            logger.info("[*] Processing Fit Check: LLM Processing Q2")
             q2_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q2']}"})
             with st.expander("**Fit Check:**" ):
                 st.write(f"{q2_ans['result']}")
-
-
+                full_report += f"### Fit Conclusion\n{q2_ans['result']}\n\n"
 
         with tabs[1]:  # Q4, Q5 , Q6
             st.markdown("### 📈 SWOT Analysis")
@@ -165,32 +173,51 @@ if submit:
             with col1:
                 st.info("Strengths",icon="💪")
                 ## LOGGING
+                logger.info("[*] Processing Candidate Strengths")
                 q4_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q4']}"})
                 st.write(q4_ans['result'])
+                full_report += f"### Strengths\n{q4_ans['result']}\n\n"
             with col2:
+                logger.info("[*] Processing Candidate Opportunities")
                 st.warning("Opportunities", icon="🌤️")
                 q5_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q5']}"})
                 st.write(q5_ans['result'])
+                full_report += f"### Opportunities\n{q5_ans['result']}\n\n"
             with col3:
                 st.error("Weaknesses",icon="🚨")
+                logger.info("[*] Processing Candidate Weaknesses")
                 q6_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q6']}"})
                 st.write(q6_ans['result'])
+                full_report += f"### Red Flags\n{q6_ans['result']}\n\n"
 
         with tabs[2]:  # Q7, Q8
             st.markdown("### 📝 Application Kit")
+            logger.info("[*] Processing Cover Letter")
             q7_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q7']}"})
             with st.expander("Draft Cover Letter"):
                 st.write(q7_ans['result'])
+                full_report += f"### Red Flags\n{q6_ans['result']}\n\n"
+            logger.info("[*] Processing How to help the Candidate Stand Out")
             q8_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q8']}"})
             with st.expander("**How to Stand Out:**"):
                 st.write(f"{q8_ans['result']}")
+                full_report += f"### Differentiators\n{q8_ans['result']}\n\n"
         with tabs[3]: # Q9
             st.subheader("🎤 Interview Elevator Pitch")
-            logger.info(f"[*] Entering STAR Framework")
+            logger.info(f"[*] Processing STAR Framework")
             q9_ans = qa_chain.invoke({"query": f"{base_query}\n\n{questions['q9']}"})
             st.info(f"{q9_ans['result']}")
+            full_report += f"### Elevator Pitch\n{q9_ans['result']}\n\n"
 
         st.success("✅ Data successfully Processed!")
+        # --- EXPORT BUTTON ---
+        st.divider()
+        st.subheader("📥 Export Report")
+        st.download_button(
+            label="Download Full Analysis (Markdown/Text)",
+            data=full_report,
+            file_name="candidate_analysis.md",
+            mime="text/markdown")
 
 
 
