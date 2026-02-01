@@ -213,7 +213,6 @@ if submit:
         # --- EXPORT BUTTON ---
         st.divider()
         st.subheader("📥 Export Report")
-
         st.download_button(
             label="Download Full Analysis (Markdown/Text)",
             data=full_report,
